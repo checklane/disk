@@ -1,18 +1,18 @@
 name: Checklane disk
-description: Keep folders between your jobs on Checklane, on a disk mounted in place, with nothing to download or unpack.
+description: Keep folders between jobs on Checklane runners, mounted in place on a disk with nothing to download or unpack.
 author: Checklane
 branding:
   icon: hard-drive
   color: green
 inputs:
   key:
-    description: "Names the disk within the repository (up to 128 characters on one line). Jobs in the repository that use the same key get the same disk."
+    description: "Names the disk within the repository (1 to 128 characters on one line). Jobs in the repository with the same key share the same disk."
     required: true
   path:
-    description: "Directory where the disk is mounted, or up to 16 directories, one per line, on the same disk. Use an absolute path, ~ for the runner's home directory, or a path relative to the workspace."
+    description: "Directory where the disk is mounted, or up to 16 directories (one per line) on the same disk. Accepts absolute paths, ~ for the runner's home directory, or paths relative to the workspace."
     required: true
   commit:
-    description: "When the job's changes are saved for later jobs, if the job passes and may save: true always, false never, on-change only when the job wrote to the disk, or if-missing only when the disk started empty."
+    description: "When to save changes after a passed job that is allowed to save: true (always), false (never, the job's writes are dropped), on-change (only if written to), or if-missing (only when the disk started empty)."
     required: false
     default: "true"
 runs:

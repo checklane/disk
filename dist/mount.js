@@ -7,25 +7,25 @@ export async function mount(env) {
     const key = input(env, "key");
     const given = lines(env, "path");
     if (!key || given.length === 0) {
-        warning("checklane/disk needs both key and path; the job runs without the disk");
+        warning("checklane/disk requires both key and path. Continuing without the disk.");
         return;
     }
     if (/[\r\n]/.test(key)) {
-        warning("checklane/disk needs a key on one line; the job runs without the disk");
+        warning("checklane/disk requires a single-line key. Continuing without the disk.");
         return;
     }
     const commit = input(env, "commit") || "true";
     if (!commitModes.includes(commit)) {
-        warning(`checklane/disk’s commit is true, false, on-change or if-missing, not ${commit}; the job runs without the disk`);
+        warning(`checklane/disk: invalid commit value "${commit}" (expected true, false, on-change or if-missing). Continuing without the disk.`);
         return;
     }
     const disks = endpoint(env);
     if (!disks) {
         warning(onChecklane(env)
-            ? `Disk ${key} isn’t mounted, so the job runs without it: ${container.inside()
-                ? "a job with container: can’t mount a disk. Take container: out, or start the container in a step"
-                : "this Checklane machine doesn’t offer disks"}`
-            : "checklane/disk does nothing here: the job isn’t running on Checklane");
+            ? `Disk ${key} wasn’t mounted, so the job will continue without it: ${container.inside()
+                ? "jobs with container: can’t mount disks. Remove container: or start the container in a step instead"
+                : "this Checklane runner doesn’t support disks"}`
+            : "checklane/disk skipped: this job isn’t running on Checklane.");
         return;
     }
     // A machine from before several paths reads path alone.
@@ -35,23 +35,23 @@ export async function mount(env) {
         answer = await ask(disks, "/mount", { key, path: at[0], paths: at, commit });
     }
     catch (error) {
-        warning(`Disk ${key} isn’t mounted, so the job runs without it: ${explain(reason(error))}`);
+        warning(`Disk ${key} wasn’t mounted, so the job will continue without it: ${explain(reason(error))}`);
         return;
     }
     if (!answer.mounted) {
-        warning(`Disk ${key} isn’t mounted, so the job runs without it: ${explain(answer.skipped || "no reason given")}`);
+        warning(`Disk ${key} wasn’t mounted, so the job will continue without it: ${explain(answer.skipped || "no reason given")}`);
         return;
     }
     saveState(env, "key", key);
     const mounted = answer.paths ?? [at[0]];
     notice(answer.restored
-        ? `Disk ${key} mounted at ${mounted.join(", ")}, with what the last run left`
+        ? `Disk ${key} mounted at ${mounted.join(", ")}, restored from a previous job`
         : `Disk ${key} mounted at ${mounted.join(", ")}, empty`);
     if (commit !== "true" && answer.commit === undefined) {
-        warning(`Disk ${key} is kept after a successful job whatever commit says: this Checklane machine doesn’t read commit yet`);
+        warning(`Disk ${key} will be saved after a passed job regardless of commit: this Checklane runner doesn’t support commit yet`);
     }
     const left = at.filter((one) => !mounted.includes(one));
     if (left.length > 0) {
-        warning(`Disk ${key} isn’t mounted at ${left.join(", ")}, so the job runs without it there: this Checklane machine mounts a disk at one path only`);
+        warning(`Disk ${key} wasn’t mounted at ${left.join(", ")}: this Checklane runner only supports one path per disk. The job will continue without it there.`);
     }
 }

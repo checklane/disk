@@ -43,7 +43,7 @@ reader can do about it after it (`explain` in `src/lib.ts`).
   machine agent. Change them only together with it, and keep old fields working: tags that
   customers pin keep running against new machines.
 - **Words people read** (warnings, notices, README) say what happens to the user's job, in
-  plain sentences: "Disk go-build isn’t mounted, so the job runs without it: …".
+  plain sentences: "Disk go-build wasn’t mounted, so the job will continue without it: …".
 
 ## Layout
 
