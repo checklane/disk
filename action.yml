@@ -6,13 +6,13 @@ branding:
   color: green
 inputs:
   key:
-    description: Names the disk. Jobs of the repository that use the same key get the same disk.
+    description: "Names the disk within the repository (up to 128 characters on one line). Jobs in the repository that use the same key get the same disk."
     required: true
   path:
-    description: The directory the disk is mounted at, or up to 16 of them, one per line, all on the one disk. ~ is your home directory; a relative path is relative to the workspace.
+    description: "Directory where the disk is mounted, or up to 16 directories, one per line, on the same disk. Use an absolute path, ~ for the runner's home directory, or a path relative to the workspace."
     required: true
   commit:
-    description: "When what the job leaves on the disk is kept for the next jobs, after a successful run on the default branch: true always, false never (the job reads the disk and its changes are thrown away), on-change when the job wrote to the disk, if-missing when the disk was empty for its paths."
+    description: "When the job's changes are saved for later jobs, if the job passes and may save: true always, false never, on-change only when the job wrote to the disk, or if-missing only when the disk started empty."
     required: false
     default: "true"
 runs:

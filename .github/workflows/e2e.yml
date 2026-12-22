@@ -1,6 +1,5 @@
-# The action on Checklane's runners: real disks, mounted and kept. On pull
-# requests the disks mount but what they write isn't kept: only main's runs
-# are.
+# The action on Checklane's runners: real disks, mounted and kept by a run
+# that passes, on main and on this repository's own pull requests.
 name: End to end
 
 on:
@@ -63,7 +62,7 @@ jobs:
             if mountpoint -q "$at"; then echo "::error::$at is mounted"; exit 1; fi
           done
 
-      - name: What the last trusted run left
+      - name: What the last run that saved left
         run: |
           if [ -f ./a/run ]; then
             echo "Disk e2e-a holds run $(cat ./a/run)"

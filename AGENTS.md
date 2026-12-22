@@ -26,7 +26,8 @@ job runs on; the action only asks for it.
 
 Both variables are set only on Checklane machines. Without them the step warns and does
 nothing. The machine decides everything else: the 4-disk limit, billing, which runs keep
-what they wrote. Its answers' `skipped` says why a disk wasn't mounted; print it as given.
+what they wrote. Its answers' `skipped` says why a disk wasn't mounted: print it as given, with what the
+reader can do about it after it (`explain` in `src/lib.ts`).
 
 ## Rules
 
@@ -73,8 +74,8 @@ other with `.ts` extensions and use only erasable syntax (no `enum`, no `namespa
   Then the action itself off Checklane, where it must warn and let the job go on.
 - `e2e.yml`, on every pull request, pushes to `main`, daily and by hand: the action on a
   `checklane-2vcpu` runner, with real disks. Four mount, one of them at two paths, a
-  fifth and a repeated key are skipped, and each disk says which run wrote it last (on `main`; a pull request's writes
-  aren't kept). It fails when the machines don't serve disks.
+  fifth and a repeated key are skipped, and each disk says which run
+  saved it last. It fails when the machines don't serve disks.
 - `release.yml`, by hand: releases a version. See below.
 - Dependabot bumps the workflows' actions and the dev tools weekly, after a week's cooldown.
   Actions are pinned to a commit with the version in a comment; keep it that way.
