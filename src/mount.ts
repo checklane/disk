@@ -4,7 +4,9 @@
 
 import {
   ask,
+  container,
   endpoint,
+  explain,
   input,
   lines,
   notice,
@@ -40,7 +42,11 @@ export async function mount(env: Env): Promise<void> {
   if (!disks) {
     warning(
       onChecklane(env)
-        ? `Disk ${key} isn’t mounted, so the job runs without it: this Checklane machine doesn’t offer disks`
+        ? `Disk ${key} isn’t mounted, so the job runs without it: ${
+            container.inside()
+              ? "a job with container: can’t mount a disk. Take container: out, or start the container in a step"
+              : "this Checklane machine doesn’t offer disks"
+          }`
         : "checklane/disk does nothing here: the job isn’t running on Checklane",
     );
     return;
@@ -52,12 +58,12 @@ export async function mount(env: Env): Promise<void> {
   try {
     answer = await ask<MountAnswer>(disks, "/mount", { key, path: at[0], paths: at, commit });
   } catch (error) {
-    warning(`Disk ${key} isn’t mounted, so the job runs without it: ${reason(error)}`);
+    warning(`Disk ${key} isn’t mounted, so the job runs without it: ${explain(reason(error))}`);
     return;
   }
   if (!answer.mounted) {
     warning(
-      `Disk ${key} isn’t mounted, so the job runs without it: ${answer.skipped || "no reason given"}`,
+      `Disk ${key} isn’t mounted, so the job runs without it: ${explain(answer.skipped || "no reason given")}`,
     );
     return;
   }
@@ -71,7 +77,7 @@ export async function mount(env: Env): Promise<void> {
   );
   if (commit !== "true" && answer.commit === undefined) {
     warning(
-      `Disk ${key} is kept after a trusted run whatever commit says: this Checklane machine doesn’t read commit yet`,
+      `Disk ${key} is kept after a successful job whatever commit says: this Checklane machine doesn’t read commit yet`,
     );
   }
   const left = at.filter((one) => !mounted.includes(one));

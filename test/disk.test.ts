@@ -7,7 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 
-import { out, resolve } from "../src/lib.ts";
+import { container, explain, out, resolve } from "../src/lib.ts";
 import type { Env } from "../src/lib.ts";
 import { mount } from "../src/mount.ts";
 import { unmount } from "../src/unmount.ts";
@@ -99,6 +99,22 @@ test("on a Checklane machine without disks, says so", async (t) => {
     /^::warning::Disk go-build isn’t mounted, so the job runs without it: this Checklane machine doesn’t offer disks/,
   );
   assert.equal(fs.readFileSync(env.GITHUB_STATE, "utf8"), "");
+});
+
+test("in a job with container:, says that is why", async (t) => {
+  const inside = container.inside;
+  container.inside = () => true;
+  t.after(() => {
+    container.inside = inside;
+  });
+  const lines = output(t);
+  await mount(
+    job(t, { INPUT_KEY: "go-build", INPUT_PATH: "/x", RUNNER_NAME: "checklane-131079136857" }),
+  );
+  assert.match(
+    lines.join(""),
+    /^::warning::Disk go-build isn’t mounted, so the job runs without it: a job with container: can’t mount a disk\. Take container: out/,
+  );
 });
 
 test("warns without a key or a path", async (t) => {
@@ -213,7 +229,7 @@ test("sends the commit input and says when the machine doesn’t read it", async
     assert.equal(
       lines
         .join("")
-        .includes("::warning::Disk tools is kept after a trusted run whatever commit says"),
+        .includes("::warning::Disk tools is kept after a successful job whatever commit says"),
       warns,
     );
   }
@@ -273,4 +289,17 @@ test("a machine that does not answer warns and leaves the job be", async (t) => 
   await mount(env);
   assert.match(lines.join(""), /::warning::Disk go-build isn’t mounted/);
   assert.equal(process.exitCode ?? 0, 0);
+});
+
+test("says what to do about a disk that isn’t mounted", () => {
+  assert.equal(
+    explain("disks are paid from credit"),
+    "disks are paid from credit. Add credit at https://checklane.sh/usage/billing.",
+  );
+  assert.match(explain("already mounted"), /^already mounted\. An earlier step of this job/);
+  assert.match(
+    explain("Checklane did not answer: timeout"),
+    /timeout\. This is a problem at Checklane/,
+  );
+  assert.equal(explain("a reason from a newer machine"), "a reason from a newer machine");
 });
