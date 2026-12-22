@@ -69,13 +69,15 @@ A job on another server still gets the disk right away: it reads the files it ne
   - `true` (default): always save changes.
   - `false`: never save changes. The job reads the disk and its writes are dropped. Use this on jobs that share a key with the job that fills the disk.
   - `on-change`: save only when the job wrote to the disk.
-  - `if-missing`: save only when the disk started empty. The first job fills it and later jobs only read it.
+  - `if-missing`: save only when the disk started empty and no other job saved it in the meantime. The first job fills it and later jobs only read it.
 
 Missing directories are created for you. **Anything already at `path` is hidden while the disk is mounted.** Mount the disk before installing dependencies or building.
 
 ## Good uses
 
 Use disks for dependencies and build caches your tools can recreate. Related directories, like a tool's cache and downloads, can share one disk in a single step.
+
+For Docker build layers, use [`checklane/setup-docker-builder`](https://github.com/checklane/setup-docker-builder) instead of a disk step.
 
 Add these snippets under `steps:` after checkout and any tool setup steps on a Checklane runner.
 
