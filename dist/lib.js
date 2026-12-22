@@ -82,3 +82,34 @@ export async function ask(disks, route, body) {
 export function reason(error) {
     return error instanceof Error ? error.message : String(error);
 }
+// advice is what the reader can do about a disk that isn't mounted, by what
+// the machine said. What isn't here is said as given.
+const advice = [
+    [/paid from credit/, "Add credit at https://checklane.sh/usage/billing."],
+    [/billing account is locked/, "See https://checklane.sh/usage/billing to unlock it."],
+    [/coming soon/, "Your organization doesn’t have disks yet."],
+    [
+        /at most \d+ disks/,
+        "One disk holds up to 16 folders: list them under path in one step instead of using a step for each.",
+    ],
+    [
+        /already mounted/,
+        "An earlier step of this job uses the same key: list both folders under path in that step.",
+    ],
+    [/at up to \d+ paths/, "Mount a folder above some of them instead."],
+    [
+        /did not answer|could not be (put in place|mounted)|the machine answered|fetch failed/,
+        "This is a problem at Checklane, not in your workflow. The next job tries again.",
+    ],
+];
+/** Why a disk isn't mounted, as the machine said it, and what to do about it. */
+export function explain(said) {
+    const known = advice.find(([pattern]) => pattern.test(said));
+    return known ? `${said.replace(/[.\s]+$/, "")}. ${known[1]}` : said;
+}
+/** Whether the job's steps run in a container (container:), where a disk can't be mounted. Tests replace inside. */
+export const container = {
+    inside() {
+        return fs.existsSync("/.dockerenv");
+    },
+};
