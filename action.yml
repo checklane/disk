@@ -12,7 +12,7 @@ inputs:
     description: "Directory where the disk is mounted, or up to 16 directories (one per line) on the same disk. Accepts absolute paths, ~ for the runner's home directory, or paths relative to the workspace."
     required: true
   commit:
-    description: "When to save changes after a passed job that is allowed to save: true (always), false (never, the job's writes are dropped), on-change (only if written to), or if-missing (only when the disk started empty)."
+    description: "When to save changes after a passed job that is allowed to save: true (always), false (never, the job's writes are dropped), on-change (only if written to), or if-missing (only when the disk started empty and no other job saved it in the meantime)."
     required: false
     default: "true"
 runs:
