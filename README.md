@@ -18,7 +18,7 @@ jobs:
   build:
     runs-on: checklane-4vcpu
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: checklane/disk@v1
         with:
           key: go-build
@@ -63,7 +63,7 @@ A job on another server still gets the disk right away: it reads the files it ne
 
 `key` and `path` are required.
 
-- **`key`**: Names the disk within your repository (1 to 128 characters on one line). Jobs in the repository that use the same key share the same disk.
+- **`key`**: Names the disk within your repository (1 to 128 characters on one line). Jobs in the repository that use the same key share the same disk. Don't reuse a `cache-key` from [`checklane/setup-docker-builder`](https://github.com/checklane/setup-docker-builder): it names the same disk.
 - **`path`**: Directory where the disk is mounted. Use an absolute path, `~` for the runner's home directory, or a path relative to the workspace. To keep several directories on one disk, list up to 16 of them, one per line.
 - **`commit`**: Controls when changes are saved, as long as the job passes and is allowed to save (see [What saves](#what-saves)).
   - `true` (default): always save changes.
