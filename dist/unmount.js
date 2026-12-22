@@ -12,11 +12,11 @@ export async function unmount(env) {
         answer = await ask(disks, "/unmount", { key });
     }
     catch (error) {
-        warning(`Disk ${key} isn’t unmounted yet; it will be when the job ends: ${reason(error)}`);
+        warning(`Disk ${key} couldn’t be unmounted yet; the runner will unmount it when the job ends: ${reason(error)}`);
         return;
     }
     if (!answer.unmounted) {
-        warning(`Disk ${key} isn’t unmounted yet; it will be when the job ends: ${answer.skipped || "no reason given"}`);
+        warning(`Disk ${key} couldn’t be unmounted yet; the runner will unmount it when the job ends: ${answer.skipped || "no reason given"}`);
         return;
     }
     out.write(`Disk ${key} unmounted\n`);

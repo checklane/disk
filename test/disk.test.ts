@@ -82,11 +82,19 @@ test("does nothing but warn off Checklane", async (t) => {
   const lines = output(t);
   const env = job(t, { INPUT_KEY: "go-build", INPUT_PATH: "~/.cache/go-build" });
   await mount(env);
-  assert.match(lines.join(""), /^::warning::checklane\/disk does nothing here/);
+  assert.match(
+    lines.join(""),
+    /^::warning::checklane\/disk skipped: this job isn’t running on Checklane/,
+  );
   assert.equal(fs.readFileSync(env.GITHUB_STATE, "utf8"), "");
 });
 
 test("on a Checklane machine without disks, says so", async (t) => {
+  const inside = container.inside;
+  container.inside = () => false;
+  t.after(() => {
+    container.inside = inside;
+  });
   const lines = output(t);
   const env = job(t, {
     INPUT_KEY: "go-build",
@@ -96,7 +104,7 @@ test("on a Checklane machine without disks, says so", async (t) => {
   await mount(env);
   assert.match(
     lines.join(""),
-    /^::warning::Disk go-build isn’t mounted, so the job runs without it: this Checklane machine doesn’t offer disks/,
+    /^::warning::Disk go-build wasn’t mounted, so the job will continue without it: this Checklane runner doesn’t support disks/,
   );
   assert.equal(fs.readFileSync(env.GITHUB_STATE, "utf8"), "");
 });
@@ -113,14 +121,14 @@ test("in a job with container:, says that is why", async (t) => {
   );
   assert.match(
     lines.join(""),
-    /^::warning::Disk go-build isn’t mounted, so the job runs without it: a job with container: can’t mount a disk\. Take container: out/,
+    /^::warning::Disk go-build wasn’t mounted, so the job will continue without it: jobs with container: can’t mount disks\. Remove container:/,
   );
 });
 
 test("warns without a key or a path", async (t) => {
   const lines = output(t);
   await mount(job(t, { INPUT_KEY: "go-build" }));
-  assert.match(lines.join(""), /^::warning::checklane\/disk needs both key and path/);
+  assert.match(lines.join(""), /^::warning::checklane\/disk requires both key and path/);
 });
 
 test("mounts the disk and unmounts it after the job", async (t) => {
@@ -148,7 +156,7 @@ test("mounts the disk and unmounts it after the job", async (t) => {
   });
   assert.match(
     lines.join(""),
-    /::notice::Disk go-build mounted at \/home\/runner\/.cache\/go-build, with what the last run left/,
+    /::notice::Disk go-build mounted at \/home\/runner\/.cache\/go-build, restored from a previous job/,
   );
   assert.equal(fs.readFileSync(env.GITHUB_STATE, "utf8"), `key=go-build${os.EOL}`);
 
@@ -203,8 +211,8 @@ test("a machine that mounts a disk at one path says which paths go without", asy
   await mount(env);
   assert.equal(
     lines.join(""),
-    "::notice::Disk go mounted at /home/runner/.cache/go-build, with what the last run left\n" +
-      "::warning::Disk go isn’t mounted at /home/runner/go/pkg/mod, so the job runs without it there: this Checklane machine mounts a disk at one path only\n",
+    "::notice::Disk go mounted at /home/runner/.cache/go-build, restored from a previous job\n" +
+      "::warning::Disk go wasn’t mounted at /home/runner/go/pkg/mod: this Checklane runner only supports one path per disk. The job will continue without it there.\n",
   );
   assert.equal(fs.readFileSync(env.GITHUB_STATE, "utf8"), `key=go${os.EOL}`);
 });
@@ -229,7 +237,7 @@ test("sends the commit input and says when the machine doesn’t read it", async
     assert.equal(
       lines
         .join("")
-        .includes("::warning::Disk tools is kept after a successful job whatever commit says"),
+        .includes("::warning::Disk tools will be saved after a passed job regardless of commit"),
       warns,
     );
   }
@@ -249,7 +257,7 @@ test("warns about a commit it doesn’t know and asks for no disk", async (t) =>
   );
   assert.match(
     lines.join(""),
-    /^::warning::checklane\/disk’s commit is true, false, on-change or if-missing, not sometimes/,
+    /^::warning::checklane\/disk: invalid commit value "sometimes" \(expected true, false, on-change or if-missing\)/,
   );
   assert.equal(disks.asked.length, 0);
 });
@@ -269,7 +277,7 @@ test("a disk not mounted warns and leaves the job be", async (t) => {
   await mount(env);
   assert.match(
     lines.join(""),
-    /::warning::Disk fifth isn’t mounted, so the job runs without it: a job mounts at most 4 disks/,
+    /::warning::Disk fifth wasn’t mounted, so the job will continue without it: a job mounts at most 4 disks/,
   );
   assert.equal(fs.readFileSync(env.GITHUB_STATE, "utf8"), "");
 
@@ -287,19 +295,19 @@ test("a machine that does not answer warns and leaves the job be", async (t) => 
   });
 
   await mount(env);
-  assert.match(lines.join(""), /::warning::Disk go-build isn’t mounted/);
+  assert.match(lines.join(""), /::warning::Disk go-build wasn’t mounted/);
   assert.equal(process.exitCode ?? 0, 0);
 });
 
 test("says what to do about a disk that isn’t mounted", () => {
   assert.equal(
     explain("disks are paid from credit"),
-    "disks are paid from credit. Add credit at https://checklane.sh/usage/billing.",
+    "disks are paid from credit. Buy credit at https://checklane.sh/usage/billing.",
   );
-  assert.match(explain("already mounted"), /^already mounted\. An earlier step of this job/);
+  assert.match(explain("already mounted"), /^already mounted\. An earlier step in this job/);
   assert.match(
     explain("Checklane did not answer: timeout"),
-    /timeout\. This is a problem at Checklane/,
+    /timeout\. This is a problem on Checklane’s side/,
   );
   assert.equal(explain("a reason from a newer machine"), "a reason from a newer machine");
 });

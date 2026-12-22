@@ -5,13 +5,13 @@
   </picture>
 </p>
 
-A GitHub Action that keeps folders between your jobs on [Checklane](https://checklane.sh) Linux x64 runners (`checklane-2vcpu`, `checklane-4vcpu` and so on). Each folder sits on an ext4 disk mounted in place when the job starts, so there is nothing to download, upload or unpack.
+A GitHub Action that keeps folders between jobs on [Checklane](https://checklane.sh) Linux x64 runners (`checklane-2vcpu`, `checklane-4vcpu` and so on). Each folder sits on an ext4 disk mounted in place when the job starts, with nothing to download, upload or unpack.
 
-> **Preview:** Disks are switched on per organization. If your organization does not have them yet, the step warns and the job runs without the disk.
+> **Preview:** Disks are in preview and switched on per organization. If your organization doesn't have them yet, the step warns and the job runs without the disk.
 
 ## Quick start
 
-Put the disk step before the step that fills the directory. The next job in your repository that uses the same key starts with what the last saved job left there.
+Add `checklane/disk@v1` before the step that fills the directory. The next job in your repository that uses the same key starts with what the last saved job left there.
 
 ```yaml
 jobs:
@@ -30,7 +30,7 @@ A new key starts with an empty disk. Your build fills it as usual.
 
 ## Why a disk instead of actions/cache?
 
-With `actions/cache`, your job downloads and unpacks an archive, then uploads one when it saves. With a disk, the directory is mounted straight at the path your tools already use. There is nothing to download, upload or unpack. Linux file permissions, links and owners stay intact because it is an ordinary ext4 filesystem.
+With `actions/cache`, your job downloads and unpacks an archive, then uploads one when it saves. A Checklane disk mounts straight at the path your tools already use as an ext4 filesystem, so large caches start ready and Linux file permissions, links and owners stay intact.
 
 Disk storage is billed separately from runner minutes. See [Limits](#limits) for pricing and retention.
 
@@ -38,48 +38,50 @@ Disk storage is billed separately from runner minutes. See [Limits](#limits) for
 
 1. The action's main step asks the Checklane runner for your repository's disk named by `key`.
 2. The runner mounts the disk at `path`. Later steps read and write that directory as usual.
-3. After your job's steps, the action's post step unmounts the disk. The runner also unmounts every disk when the job ends.
-4. If the job passed and may save, Checklane keeps what the disk holds for later jobs in the repository that use the same key.
+3. After your job's steps finish, the post step unmounts the disk. The runner also unmounts every disk when the job ends.
+4. If the job passed and is allowed to save, Checklane keeps the disk's contents for later jobs in the repository that use the same key.
 
 ### What saves
 
-A job saves its disk when it passes on any branch in a run started by `push`, `pull_request`, `merge_group`, `schedule` or `workflow_dispatch`. A failed or cancelled job saves nothing.
+A job saves its disk when it passes on any branch in a run started by `push`, `pull_request`, `merge_group`, `schedule` or `workflow_dispatch`. Failed and cancelled jobs save nothing.
 
-Pull requests from forks never save. Runs started by `pull_request_target`, `issue_comment` or `workflow_run` never save either, because they can run a fork's code. Those jobs still start with the disk's contents.
+Pull requests from forks never save. Runs started by `pull_request_target`, `issue_comment` or `workflow_run` never save either, because they can run a fork's code. All of these jobs still start with the disk's contents.
 
-Because any branch saves by default, everyone who can push a branch can change what later jobs start with, including jobs on the default branch. If you want to prevent that, an admin can change **Saved by** from **Any branch** to **Only the default branch** per repository on the [Caching page](https://checklane.sh/caching) under the **Disks** tab. With **Only the default branch**, only `push`, `schedule` and manual (`workflow_dispatch`) runs on the default branch save.
+Because any branch saves by default, anyone who can push a branch can change what later jobs start with, including jobs on the default branch. To restrict saving, an admin can change **Saved by** from **Any branch** to **Only the default branch** per repository on the [Caching page](https://checklane.sh/caching) under the **Disks** tab. Then only `push`, `schedule` and `workflow_dispatch` runs on the default branch save.
 
 ### Overlapping jobs
 
-When jobs with the same key run at the same time, each gets its own copy of the disk as last saved when it started. They do not see each other's writes. Every save replaces the one before it, so the next job starts from the latest save. Changes from two jobs are never merged. To pick which job saves, give the other jobs `commit: false`.
+When jobs with the same key overlap, each works on its own copy of the disk as last saved when it started. They don't see each other's writes. The last job to finish wins: its save replaces the ones before. Changes are never merged. To keep a job from replacing what is on the disk, set `commit: false`.
 
 ### Where the disk lives
 
-Each disk sits on one Checklane server. A job on another server still gets it right away: it reads the files it needs from the original server while the rest copies in the background. When that job saves, the disk moves to its server. There is nothing to configure, though the first reads on another server can be slower.
+Each disk lives on one Checklane server and isn't a backup. If that server is lost, the next job starts with an empty disk, so keep only files your tools can recreate.
+
+A job on another server still gets the disk right away: it reads the files it needs from the original server while the rest copies in the background. When that job saves, the disk moves to its server. The first reads across servers can be slower.
 
 ## Inputs
 
 `key` and `path` are required.
 
-- **`key`**: Names the disk within your repository. Up to 128 characters on one line. Jobs that use the same key get the same disk.
-- **`path`**: The directory where the disk is mounted. Use an absolute path, `~` for the runner's home directory, or a path relative to the workspace. To keep several directories on one disk, list up to 16 of them, one per line.
-- **`commit`**: When the job's changes to the disk are saved for later jobs. All options apply only after a job that passes and may save (see [What saves](#what-saves)).
+- **`key`**: Names the disk within your repository (1 to 128 characters on one line). Jobs in the repository that use the same key share the same disk.
+- **`path`**: Directory where the disk is mounted. Use an absolute path, `~` for the runner's home directory, or a path relative to the workspace. To keep several directories on one disk, list up to 16 of them, one per line.
+- **`commit`**: Controls when changes are saved, as long as the job passes and is allowed to save (see [What saves](#what-saves)).
   - `true` (default): always save changes.
-  - `false`: never save changes. The job reads the disk and its writes are dropped. Use it for jobs that share a key with the job that fills the disk so they do not replace what it left.
+  - `false`: never save changes. The job reads the disk and its writes are dropped. Use this on jobs that share a key with the job that fills the disk.
   - `on-change`: save only when the job wrote to the disk.
-  - `if-missing`: save only when the disk started empty, so the first job fills it and later jobs only read it.
+  - `if-missing`: save only when the disk started empty. The first job fills it and later jobs only read it.
 
-The directory is created if it does not exist. **Anything already at `path` is hidden while the disk is mounted.** Mount the disk before installing dependencies or building.
+Missing directories are created for you. **Anything already at `path` is hidden while the disk is mounted.** Mount the disk before installing dependencies or building.
 
 ## Good uses
 
-Use disks for dependencies and build caches your tools can recreate. Directories that belong together, like a tool's cache and its downloads, can share one disk and one step. You can mount up to **4 disks in one job**, each with as many as 16 directories.
+Use disks for dependencies and build caches your tools can recreate. Related directories, like a tool's cache and downloads, can share one disk in a single step.
 
-These snippets go under `steps:` in a job running on Checklane, after checkout and any steps that set up your tools. Use the snippets that fit your project.
+Add these snippets under `steps:` after checkout and any tool setup steps on a Checklane runner.
 
 ### Go build cache and modules
 
-Mount both directories before running Go. They share one disk.
+Mount both directories on one disk before running Go.
 
 ```yaml
 - uses: checklane/disk@v1
@@ -93,7 +95,7 @@ Mount both directories before running Go. They share one disk.
 
 ### Turborepo
 
-Keep the local build cache between jobs. This example uses pnpm to run Turbo.
+Keep the local build cache between jobs.
 
 ```yaml
 - uses: checklane/disk@v1
@@ -106,7 +108,7 @@ Keep the local build cache between jobs. This example uses pnpm to run Turbo.
 
 ### Next.js
 
-Mount the build cache before building your app. For an app in a subdirectory, adjust `path` to point to that app's `.next/cache` directory.
+Mount `.next/cache` before building. For an app in a subdirectory, point `path` at that app's `.next/cache`.
 
 ```yaml
 - uses: checklane/disk@v1
@@ -131,7 +133,7 @@ Keep compiled build outputs in `target`.
 
 ### Gradle
 
-Keep Gradle's caches between jobs. The build command below also enables Gradle's build cache.
+Keep Gradle's caches between jobs. `--build-cache` enables Gradle's build cache.
 
 ```yaml
 - uses: checklane/disk@v1
@@ -155,19 +157,19 @@ Point pnpm at the mounted store when installing dependencies.
 
 ## Switching from useblacksmith/stickydisk
 
-`key`, `path` and `commit` mean the same thing. Drop `job-status`. Several `stickydisk` steps can become one `checklane/disk@v1` step with multiple directories in `path`.
+`key`, `path` and `commit` work the same way. Remove `job-status`. Several `stickydisk` steps can become one `checklane/disk@v1` step with multiple directories under `path`.
 
 ## Limits
 
 - **Linux x64 runners only.** Works on `checklane-2vcpu`, `checklane-4vcpu` and other Checklane Linux x64 runners.
-- **4 disks per job.** A fifth `checklane/disk` step in the same job warns and does nothing. One disk holds up to 16 folders. Keys can be up to 128 characters on one line.
-- **$0.35 per GiB a month** for what the disks hold, measured every hour and paid from credit. Free minutes do not pay for disk storage. Without credit, the job runs without its disks and the step says so.
-- **25 GiB per repository by default.** All disks of a repository count toward one limit. An admin can raise it up to 500 GiB on the [Caching page](https://checklane.sh/caching). At the limit, **Keep going** (default) removes the disks used longest ago; **Stop** keeps what is there and saves no more.
-- **7-day retention.** A disk that no job used for 7 days is deleted.
-- **What saves.** Passed jobs on any branch save in `push`, `pull_request`, `merge_group`, `schedule` and `workflow_dispatch` runs. Failed or cancelled jobs never save. Pull requests from forks and runs started by `pull_request_target`, `issue_comment` or `workflow_run` never save either, though they still start with the disk's contents. An admin can limit a repository to **Only the default branch** under **Saved by** on the Caching page.
-- **The last save wins.** Overlapping jobs with the same key each work on their own copy of the disk. Every save replaces the one before it. Changes are never merged.
-- **Not a backup.** Each disk is on one Checklane server and can be lost with it. If that happens, the next job starts with an empty disk. Keep only what your tools can make again.
-- **Not in container jobs.** A job with `container:` runs its steps inside the container, where disks cannot be mounted.
+- **Not in container jobs.** A job with `container:` runs its steps inside the container, where disks can't be mounted.
+- **4 disks per job.** A fifth `checklane/disk` step warns and does nothing. Each disk holds up to 16 folders. Keys are 1 to 128 characters on one line.
+- **$0.35 per GiB a month** from the first GiB, with no free part. Measured hourly and paid from credit (not free minutes). Without credit, the job runs without its disks and the step says so.
+- **25 GiB per repository by default.** All disks in a repository share one limit. An admin can set it up to 500 GiB on the [Caching page](https://checklane.sh/caching). At the limit, **Keep going** (default) removes the disks used longest ago; **Stop** keeps what is there and saves no more.
+- **7-day retention.** A disk no job has used for 7 days is deleted.
+- **What saves.** Passed jobs on any branch save by default, except pull requests from forks and runs that can run a fork's code. Admins can limit saving to the default branch. See [What saves](#what-saves).
+- **Last job to finish wins.** Overlapping jobs with the same key work on separate copies and never merge changes. See [Overlapping jobs](#overlapping-jobs).
+- **Not a backup.** Each disk lives on one server and can be lost with it. See [Where the disk lives](#where-the-disk-lives).
 
 ## See your disks
 
@@ -175,9 +177,9 @@ Open the **Disks** tab on the [Caching page](https://checklane.sh/caching) of yo
 
 ## Off Checklane
 
-On other runners, the action prints a warning and does nothing. Your workflow keeps running without the disk.
+On other runners, the action warns and does nothing. Your workflow keeps running without the disk.
 
-If a disk cannot be mounted on Checklane, the action also warns and your job runs without it. If unmounting fails, it warns and the runner unmounts the disk when the job ends. **The action never fails your job.**
+If a disk can't be mounted on Checklane, the action also warns and your job runs without it. If unmounting fails, it warns and the runner unmounts the disk when the job ends. **The action never fails your job.**
 
 ## FAQ
 
@@ -199,7 +201,7 @@ Use a new key, such as `go-build-v2`. A new key starts with an empty disk.
 
 ### Do I need a separate save step?
 
-No. Your tools write straight to the mounted directory. The action's post step unmounts it. Checklane saves the disk if the job passes and may save.
+No. Your tools write straight to the mounted directory. The post step unmounts it when the job ends. If the job passes and is allowed to save, Checklane keeps the disk.
 
 ## Development
 

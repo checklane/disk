@@ -120,21 +120,21 @@ export function reason(error: unknown): string {
 // advice is what the reader can do about a disk that isn't mounted, by what
 // the machine said. What isn't here is said as given.
 const advice: [RegExp, string][] = [
-  [/paid from credit/, "Add credit at https://checklane.sh/usage/billing."],
-  [/billing account is locked/, "See https://checklane.sh/usage/billing to unlock it."],
-  [/coming soon/, "Your organization doesn’t have disks yet."],
+  [/paid from credit/, "Buy credit at https://checklane.sh/usage/billing."],
+  [/billing account is locked/, "Check https://checklane.sh/usage/billing for details."],
+  [/coming soon/, "Your organization isn’t in the disks preview yet."],
   [
     /at most \d+ disks/,
-    "One disk holds up to 16 folders: list them under path in one step instead of using a step for each.",
+    "One disk holds up to 16 folders. List them under path in one step instead of adding another checklane/disk step.",
   ],
   [
     /already mounted/,
-    "An earlier step of this job uses the same key: list both folders under path in that step.",
+    "An earlier step in this job already uses this key. List all its folders under path in one step.",
   ],
-  [/at up to \d+ paths/, "Mount a folder above some of them instead."],
+  [/at up to \d+ paths/, "Mount a parent folder that covers several of them instead."],
   [
     /did not answer|could not be (put in place|mounted)|the machine answered|fetch failed/,
-    "This is a problem at Checklane, not in your workflow. The next job tries again.",
+    "This is a problem on Checklane’s side, not in your workflow. The next job will try again.",
   ],
 ];
 
