@@ -51,7 +51,7 @@ Because any branch saves by default, everyone who can push a branch can change w
 
 ### Overlapping jobs
 
-When jobs with the same key run at the same time, each gets its own copy of the disk as last saved when it started. They do not see each other's writes. The first job to finish saves; any job that started before that save has its changes dropped instead of replacing it, so the next job starts from what was saved. Changes from two jobs are never merged. To pick which job saves, give the other jobs `commit: false`.
+When jobs with the same key run at the same time, each gets its own copy of the disk as last saved when it started. They do not see each other's writes. Every save replaces the one before it, so the next job starts from the latest save. Changes from two jobs are never merged. To pick which job saves, give the other jobs `commit: false`.
 
 ### Where the disk lives
 
@@ -165,7 +165,7 @@ Point pnpm at the mounted store when installing dependencies.
 - **25 GiB per repository by default.** All disks of a repository count toward one limit. An admin can raise it up to 500 GiB on the [Caching page](https://checklane.sh/caching). At the limit, **Keep going** (default) removes the disks used longest ago; **Stop** keeps what is there and saves no more.
 - **7-day retention.** A disk that no job used for 7 days is deleted.
 - **What saves.** Passed jobs on any branch save in `push`, `pull_request`, `merge_group`, `schedule` and `workflow_dispatch` runs. Failed or cancelled jobs never save. Pull requests from forks and runs started by `pull_request_target`, `issue_comment` or `workflow_run` never save either, though they still start with the disk's contents. An admin can limit a repository to **Only the default branch** under **Saved by** on the Caching page.
-- **First to finish saves.** Overlapping jobs with the same key each start with their own copy of the last saved disk. The first to finish saves; jobs that started before that save have their changes dropped. Changes are never merged.
+- **The last save wins.** Overlapping jobs with the same key each work on their own copy of the disk. Every save replaces the one before it. Changes are never merged.
 - **Not a backup.** Each disk is on one Checklane server and can be lost with it. If that happens, the next job starts with an empty disk. Keep only what your tools can make again.
 - **Not in container jobs.** A job with `container:` runs its steps inside the container, where disks cannot be mounted.
 
@@ -187,7 +187,7 @@ Pull requests from branches inside the repository save their changes when the jo
 
 ### What if two jobs use the same key at once?
 
-Each job gets its own copy of the disk as last saved when it started. They do not see each other's writes. The first job to finish saves. Any job that started before that save has its changes dropped. Changes are never merged. To pick which job saves, give the other jobs `commit: false`.
+Each job gets its own copy of the disk as last saved when it started. They do not see each other's writes. Every save replaces the one before it, so the next job starts from the latest save. Changes are never merged. To pick which job saves, give the other jobs `commit: false`.
 
 ### What if my job fails or is cancelled?
 
