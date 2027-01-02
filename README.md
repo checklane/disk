@@ -7,7 +7,7 @@
 
 A GitHub Action that keeps folders between jobs on [Checklane](https://checklane.sh) Linux x64 runners (`checklane-2vcpu`, `checklane-4vcpu` and so on). Each folder sits on an ext4 disk mounted in place when the job starts, with nothing to download, upload or unpack.
 
-> **Preview:** Disks are in preview and switched on per organization. If your organization doesn't have them yet, the step warns and the job runs without the disk.
+> Disks cost $0.35 per GiB a month from the first GiB, paid from credit (not free minutes). Without credit, the step warns and the job runs without the disk.
 
 ## Quick start
 
