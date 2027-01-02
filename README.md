@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-A GitHub Action that keeps folders between jobs on [Checklane](https://checklane.sh) Linux x64 runners (`checklane-2vcpu`, `checklane-4vcpu` and so on). Each folder sits on an ext4 disk mounted in place when the job starts, with nothing to download, upload or unpack.
+A GitHub Action that keeps folders between jobs on [Checklane](https://checklane.sh) Linux x64 runners (`checklane-2vcpu`, `checklane-4vcpu` and so on). Each folder is already in place when the step runs, with nothing to download, upload or unpack.
 
 > Disks cost $0.35 per GiB a month from the first GiB, paid from credit (not free minutes). Without credit, the step warns and the job runs without the disk.
 
@@ -30,7 +30,7 @@ A new key starts with an empty disk. Your build fills it as usual.
 
 ## Why a disk instead of actions/cache?
 
-With `actions/cache`, your job downloads and unpacks an archive, then uploads one when it saves. A Checklane disk mounts as an ext4 filesystem straight at the path your tools already use, so large caches start ready and Linux file permissions, links and owners stay intact.
+With `actions/cache`, your job downloads and unpacks an archive, then uploads one when it saves. A Checklane disk mounts straight at the path your tools already use, so large caches start ready and Linux file permissions, links and owners stay intact.
 
 Disk storage is billed separately from runner minutes. See [Limits](#limits) for pricing and retention.
 
@@ -53,11 +53,9 @@ Because any branch saves by default, anyone who can push a branch can change wha
 
 When jobs with the same key overlap, each works on its own copy of the disk as last saved when it started. They don't see each other's writes. The last job to finish wins: its save replaces the ones before. Changes are never merged. To keep a job from replacing what is on the disk, set `commit: false`.
 
-### Where the disk lives
+### Not a backup
 
-Each disk lives on one Checklane server and isn't a backup. If that server is lost, the next job starts with an empty disk, so keep only files your tools can recreate.
-
-A job on another server still gets the disk right away: it reads the files it needs from the original server while the rest copies in the background. When that job saves, the disk moves to its server. The first reads across servers can be slower.
+Keep only files your tools can recreate. If a disk is lost, the next job starts with an empty one.
 
 ## Inputs
 
@@ -171,7 +169,7 @@ Point pnpm at the mounted store when installing dependencies.
 - **7-day retention.** A disk no job has used for 7 days is deleted.
 - **What saves.** Passed jobs on any branch save by default, except pull requests from forks and runs that can run a fork's code. Admins can limit saving to the default branch. See [What saves](#what-saves).
 - **Last job to finish wins.** Overlapping jobs with the same key work on separate copies and never merge changes. See [Overlapping jobs](#overlapping-jobs).
-- **Not a backup.** Each disk lives on one server and can be lost with it. See [Where the disk lives](#where-the-disk-lives).
+- **Not a backup.** A disk can be lost, so keep only files your tools can recreate.
 
 ## See your disks
 
